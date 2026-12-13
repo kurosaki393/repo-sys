@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ asset('css/bootstrap.rtl.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+{% if me %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3 d-print-none">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url('/') }}">{{ app_name }}</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{{ url('/reports/new') }}">+ تقرير جديد</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url('/reports') }}">تقاريري</a></li>
+        {% if is_manager %}<li class="nav-item"><a class="nav-link" href="{{ url('/review') }}">الاعتماد</a></li>{% endif %}
+        {% if me.is_admin %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">الإدارة</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url('/admin/users') }}">المستخدمون</a></li>
+            <li><a class="dropdown-item" href="{{ url('/admin/lookups/org_units') }}">القوائم</a></li>
+            <li><a class="dropdown-item" href="{{ url('/admin/settings') }}">الإعدادات</a></li>
+            <li><a class="dropdown-item" href="{{ url('/admin/tickets/import') }}">استيراد البلاغات</a></li>
+            <li><a class="dropdown-item" href="{{ url('/admin/audit') }}">سجل التدقيق</a></li>
+          </ul>
+        </li>
+        {% endif %}
+      </ul>
+      <span class="navbar-text text-white small ms-3">{{ me.full_name }}{% if me.unit_name %} · {{ me.unit_name }}{% endif %}</span>
+      <a class="btn btn-sm btn-outline-light ms-2" href="{{ url('/password') }}">كلمة المرور</a>
+      <form method="post" action="{{ url('/logout') }}" class="ms-2">{{ csrf() }}<button class="btn btn-sm btn-light">خروج</button></form>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<main class="container pb-5">
+  {% for f in flashes() %}
+    <div class="alert alert-{{ f.type }} alert-dismissible fade show">{{ f.message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ asset('js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

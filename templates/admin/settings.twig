@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<h1 class="h4 mb-3">الإعدادات</h1>
+<form method="post" action="{{ url('/admin/settings') }}" class="card card-body" style="max-width:36rem">
+  {{ csrf() }}
+  <h2 class="h6">إرسال دفعات الشعب إلى مدير الإدارة (موحّد لكل الشعب)</h2>
+  <label class="form-label">التكرار</label>
+  <select name="batch_frequency" class="form-select mb-2">
+    {% for k, v in {'weekly':'أسبوعي','monthly':'شهري (آخر يوم في الشهر)','manual':'يدوي فقط'} %}<option value="{{ k }}" {{ s.batch_frequency == k ? 'selected' }}>{{ v }}</option>{% endfor %}
+  </select>
+  <label class="form-label">اليوم (للأسبوعي)</label>
+  <select name="batch_weekday" class="form-select mb-2">
+    {% for k, v in {'sun':'الأحد','mon':'الاثنين','tue':'الثلاثاء','wed':'الأربعاء','thu':'الخميس','fri':'الجمعة','sat':'السبت'} %}<option value="{{ k }}" {{ s.batch_weekday == k ? 'selected' }}>{{ v }}</option>{% endfor %}
+  </select>
+  <label class="form-label">الساعة</label>
+  <input type="time" name="batch_time" class="form-control mb-3" value="{{ s.batch_time }}">
+  <p class="small text-muted">مدير الشعبة يستطيع دائماً الإرسال يدوياً بزر "إرسال الآن". الإرسال التلقائي يحتاج جدولة scripts/send-batches.php (انظر README).</p>
+  <button class="btn btn-primary">حفظ</button>
+</form>
+{% endblock %}

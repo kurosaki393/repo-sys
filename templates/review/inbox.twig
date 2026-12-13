@@ -1,0 +1,42 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<h1 class="h4 mb-3">الاعتماد</h1>
+{% set days = {'sun':'الأحد','mon':'الاثنين','tue':'الثلاثاء','wed':'الأربعاء','thu':'الخميس','fri':'الجمعة','sat':'السبت'} %}
+
+{% for unitId, s in sections %}
+<h2 class="h5 mt-4">شعبة: {{ s.name }}</h2>
+<div class="card mb-3"><div class="card-header">بانتظار اعتمادك ({{ s.incoming|length }})</div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <tr><th>الرقم</th><th>النوع</th><th>المرسل</th><th>الجهة</th><th>الحالة</th></tr>
+    {% for r in s.incoming %}
+      <tr onclick="location='{{ url('/reports/' ~ r.id) }}'" style="cursor:pointer">
+        <td>{{ r.report_no }}</td><td>{{ r.report_type|type_label }}</td><td>{{ r.creator }}</td><td>{{ r.beneficiary }}</td>
+        <td>{% include 'reports/_status.twig' with {s: r.status} %}{% if r.status == 'returned_to_section' %}<div class="small text-muted">{{ r.review_note }}</div>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">لا يوجد</td></tr>{% endfor %}
+  </table></div>
+</div>
+<div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">
+    <span>معتمد ينتظر الإرسال للإدارة ({{ s.pending|length }})
+      <small class="text-muted">· الإرسال التلقائي:
+        {% if settings.batch_frequency == 'weekly' %}كل {{ days[settings.batch_weekday] }} {{ settings.batch_time }}{% elseif settings.batch_frequency == 'monthly' %}آخر يوم في الشهر {{ settings.batch_time }}{% else %}يدوي فقط{% endif %}</small></span>
+    <form method="post" action="{{ url('/review/batches/send/' ~ unitId) }}" onsubmit="return confirm('إرسال كل التقارير المعتمدة الآن؟')">{{ csrf() }}
+      <button class="btn btn-sm btn-primary" {{ s.pending ? '' : 'disabled' }}>إرسال الآن</button></form></div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    {% for r in s.pending %}<tr onclick="location='{{ url('/reports/' ~ r.id) }}'" style="cursor:pointer"><td>{{ r.report_no }}</td><td>{{ r.report_type|type_label }}</td><td>{{ r.creator }}</td><td>{{ r.beneficiary }}</td></tr>
+    {% else %}<tr><td class="text-muted">لا يوجد</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endfor %}
+
+{% if batches is not empty %}
+<h2 class="h5 mt-4">الدفعات الواردة من الشعب</h2>
+<div class="table-responsive"><table class="table table-hover bg-white">
+  <tr><th>#</th><th>الشعبة</th><th>أُرسلت</th><th>بواسطة</th><th>عدد التقارير</th><th>بانتظار اعتمادك</th></tr>
+  {% for b in batches %}
+    <tr onclick="location='{{ url('/review/batches/' ~ b.id) }}'" style="cursor:pointer" class="{{ b.waiting ? 'table-warning' }}">
+      <td>{{ b.id }}</td><td>{{ b.unit_name }}</td><td>{{ b.sent_at|date('Y-m-d H:i') }}</td>
+      <td>{{ b.sender ?: 'تلقائي (' ~ (b.trigger_type == 'weekly' ? 'أسبوعي' : 'شهري') ~ ')' }}</td><td>{{ b.reports_count }}</td><td>{{ b.waiting }}</td></tr>
+  {% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

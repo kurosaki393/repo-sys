@@ -1,0 +1,9 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-6">{{ status }}</h1>
+  <p class="lead" style="white-space: pre-line">{{ message }}</p>
+  <a href="javascript:history.back()" class="btn btn-secondary">رجوع</a>
+  <a href="{{ url('/') }}" class="btn btn-primary">الرئيسية</a>
+</div>
+{% endblock %}

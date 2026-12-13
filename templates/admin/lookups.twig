@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<ul class="nav nav-pills mb-3 flex-wrap">
+  {% for k, l in lists %}<li class="nav-item"><a class="nav-link {{ k == name ? 'active' }}" href="{{ url('/admin/lookups/' ~ k) }}">{{ l.title }}</a></li>{% endfor %}
+</ul>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="table-responsive"><table class="table table-hover bg-white align-middle">
+      <tr>{% if cfg.parent %}<th>{{ cfg.parent[2] }}</th>{% endif %}<th>الاسم</th><th>الترتيب</th><th>الحالة</th><th></th></tr>
+      {% for i in items %}
+      <tr class="{{ i.is_active ? '' : 'text-muted' }}">
+        {% if cfg.parent %}<td>{{ i.parent_name ?: '—' }}</td>{% endif %}
+        <td>{{ i.name }}{% if name == 'org_units' %} <span class="badge bg-light text-dark border">{{ i.unit_type == 'department' ? 'إدارة' : 'شعبة' }}</span>{% endif %}
+            {% if i.is_no_fault is defined and i.is_no_fault %} <span class="badge bg-light text-dark border">لا يوجد عطل</span>{% endif %}</td>
+        <td>{{ i.sort_order }}</td><td>{{ i.is_active ? 'فعّال' : 'معطّل' }}</td>
+        <td><a href="{{ url('/admin/lookups/' ~ name ~ '?edit=' ~ i.id) }}">تعديل</a></td></tr>
+      {% else %}<tr><td colspan="5" class="text-muted">القائمة فارغة</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="col-lg-4">
+    <form method="post" action="{{ url('/admin/lookups/' ~ name) }}" class="card card-body">
+      {{ csrf() }}<input type="hidden" name="id" value="{{ edit.id ?? '' }}">
+      <h2 class="h6">{{ edit ? 'تعديل' : 'إضافة' }} — {{ cfg.title }}</h2>
+      {% if cfg.parent %}
+        <label class="form-label">{{ cfg.parent[2] }}{% if name == 'org_units' %} (اتركه فارغاً لإضافة إدارة){% endif %}</label>
+        <select name="{{ cfg.parent[1] }}" class="form-select mb-2">{% if name == 'org_units' %}<option value="">— إدارة رئيسية —</option>{% endif %}
+          {% for p in parents %}<option value="{{ p.id }}" {{ edit and attribute(edit, cfg.parent[1]) == p.id ? 'selected' }}>{{ p.name }}</option>{% endfor %}</select>
+      {% endif %}
+      <label class="form-label">الاسم</label><input name="name" class="form-control mb-2" value="{{ edit.name ?? '' }}" required>
+      <label class="form-label">الترتيب</label><input name="sort_order" type="number" class="form-control mb-2" value="{{ edit.sort_order ?? 0 }}">
+      {% for col, label in cfg.extra %}
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="{{ col }}" value="1" id="x{{ col }}" {{ edit and attribute(edit, col) ? 'checked' }}><label class="form-check-label" for="x{{ col }}">{{ label }}</label></div>
+      {% endfor %}
+      <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="is_active" value="1" id="act" {{ (edit.is_active ?? 1) ? 'checked' }}><label class="form-check-label" for="act">فعّال (للإيقاف عطّله بدل الحذف)</label></div>
+      <button class="btn btn-primary">حفظ</button>
+      {% if edit %}<a class="btn btn-link" href="{{ url('/admin/lookups/' ~ name) }}">إلغاء</a>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

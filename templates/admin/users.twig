@@ -1,0 +1,15 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 m-0">المستخدمون</h1><a href="{{ url('/admin/users/new') }}" class="btn btn-primary">+ مستخدم</a>
+</div>
+<div class="table-responsive"><table class="table table-hover bg-white align-middle">
+  <tr><th>الاسم</th><th>اسم المستخدم</th><th>الشعبة</th><th>يدير</th><th>الحالة</th></tr>
+  {% for u in users %}
+  <tr onclick="location='{{ url('/admin/users/' ~ u.id) }}'" style="cursor:pointer" class="{{ u.is_active ? '' : 'text-muted' }}">
+    <td>{{ u.military_rank }} {{ u.full_name }} {% if u.is_admin %}<span class="badge bg-dark">أدمن</span>{% endif %}</td>
+    <td dir="ltr" class="text-end">{{ u.username }}</td><td>{{ u.unit_name ?: '—' }}</td><td>{{ u.manages ?: '—' }}</td>
+    <td>{{ u.is_active ? 'فعّال' : 'معطّل' }}{% if u.locked_until and u.locked_until > 'now'|date('Y-m-d H:i:s') %} · مقفل مؤقتاً{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

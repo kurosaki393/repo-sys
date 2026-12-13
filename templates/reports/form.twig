@@ -1,0 +1,146 @@
+{% extends 'layout.twig' %}
+{% block content %}
+{% set isNew = r.id is not defined or not r.id %}
+{% set fault = r.fault_type_other ? 'other' : r.fault_type_id %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 m-0">{{ isNew ? 'تقرير جديد' : (r.report_no ? 'تعديل التقرير ' ~ r.report_no : 'مسودة #' ~ r.id) }}</h1>
+  {% if not isNew %}<a href="{{ url('/reports/' ~ r.id) }}" class="btn btn-sm btn-outline-secondary">عرض</a>{% endif %}
+</div>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if r.status is defined and r.status == 'returned' and r.review_note %}
+  <div class="alert alert-warning"><b>أُعيد إليك للتعديل:</b> {{ r.review_note }}</div>
+{% endif %}
+
+<form method="post" action="{{ isNew ? url('/reports') : url('/reports/' ~ r.id) }}" id="report-form">
+  {{ csrf() }}
+  <input type="hidden" name="uuid" value="{{ r.uuid }}">
+  {% if not isNew %}<input type="hidden" name="version" value="{{ r.version }}">{% endif %}
+
+  <div class="card mb-3"><div class="card-body">
+    <div class="mb-3">
+      <label class="form-label d-block">نوع التقرير</label>
+      {% for k, v in types %}
+        <input type="radio" class="btn-check" name="report_type" id="t-{{ k }}" value="{{ k }}" {{ r.report_type == k ? 'checked' }}>
+        <label class="btn btn-outline-primary mb-1" for="t-{{ k }}">{{ v }}</label>
+      {% endfor %}
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><label class="form-label">الجهة المستفيدة *</label>
+        <select name="beneficiary_department_id" id="dept" class="form-select" required>
+          <option value="">— اختر —</option>
+          {% for o in lists.beneficiary_departments %}<option value="{{ o.id }}" {{ r.beneficiary_department_id == o.id ? 'selected' }}>{{ o.name }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-4"><label class="form-label">القسم</label>
+        <select name="beneficiary_section_id" id="dept-section" class="form-select">
+          <option value="">—</option>
+          {% for o in lists.beneficiary_sections %}<option value="{{ o.id }}" data-dept="{{ o.department_id }}" {{ r.beneficiary_section_id == o.id ? 'selected' }}>{{ o.name }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-4"><label class="form-label">المدينة *</label>
+        <select name="city_id" class="form-select" required>
+          {% for o in lists.cities %}<option value="{{ o.id }}" {{ r.city_id == o.id ? 'selected' }}>{{ o.name }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-6"><label class="form-label">تفاصيل الموقع</label><input name="location_details" class="form-control" value="{{ r.location_details }}" maxlength="255"></div>
+      <div class="col-md-6"><label class="form-label">أرقام البلاغات <small class="text-muted">(افصل بينها بفاصلة)</small></label>
+        <input name="tickets" id="tickets" class="form-control" list="ticket-list" value="{{ c.tickets|map(t => t.ticket_no)|join('، ') }}" autocomplete="off">
+        <datalist id="ticket-list"></datalist></div>
+      <div class="col-md-3 col-6"><label class="form-label">وقت الوصول</label>
+        <input type="datetime-local" name="arrived_at" class="form-control" value="{{ r.arrived_at ? r.arrived_at|date('Y-m-d\\TH:i') }}"></div>
+      <div class="col-md-3 col-6"><label class="form-label">وقت الانتهاء</label>
+        <input type="datetime-local" name="finished_at" class="form-control" value="{{ r.finished_at ? r.finished_at|date('Y-m-d\\TH:i') }}"></div>
+      <div class="col-md-3 col-6"><label class="form-label">مندوب الجهة (الاسم)</label><input name="beneficiary_rep_name" class="form-control" value="{{ r.beneficiary_rep_name }}"></div>
+      <div class="col-md-3 col-6"><label class="form-label">رتبته</label><input name="beneficiary_rep_rank" class="form-control" value="{{ r.beneficiary_rep_rank }}"></div>
+    </div>
+  </div></div>
+
+  <div class="card mb-3 only-maintenance"><div class="card-body row g-3">
+    <div class="col-md-4"><label class="form-label">نوع العطل</label>
+      <select name="fault_type_id" id="fault" class="form-select">
+        <option value="">— اختر —</option>
+        {% for o in lists.fault_types %}<option value="{{ o.id }}" {{ fault == o.id ? 'selected' }}>{{ o.name }}</option>{% endfor %}
+        <option value="other" {{ fault == 'other' ? 'selected' }}>أخرى…</option>
+      </select></div>
+    <div class="col-md-4" id="fault-other-box"><label class="form-label">اكتب نوع العطل</label><input name="fault_type_other" class="form-control" value="{{ r.fault_type_other }}" maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label">نتيجة الزيارة</label>
+      <select name="visit_result_id" class="form-select"><option value="">— اختر —</option>
+        {% for o in lists.visit_results %}<option value="{{ o.id }}" {{ r.visit_result_id == o.id ? 'selected' }}>{{ o.name }}</option>{% endfor %}
+      </select></div>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <label class="form-label" id="desc-label">الوصف *</label>
+    <textarea name="description" class="form-control mb-3" rows="5" required>{{ r.description }}</textarea>
+    <label class="form-label">الإجراء المتخذ</label>
+    <textarea name="action_taken" class="form-control" rows="3">{{ r.action_taken }}</textarea>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">فريق الزيارة
+    <button type="button" class="btn btn-sm btn-outline-primary" data-add-row="participants">+ فرد</button></div>
+    <div class="table-responsive"><table class="table table-sm mb-0 align-middle" id="participants">
+      <thead><tr><th>الاسم</th><th style="width:9rem">الفئة</th><th style="width:9rem">الرتبة</th><th></th></tr></thead>
+      <tbody>
+      {% for p in c.participants|default([])|merge([{}]) %}
+        <tr {% if loop.last %}data-template class="d-none"{% endif %}>
+          <td><input name="p_name[]" class="form-control form-control-sm" value="{{ p.full_name }}" {% if loop.last %}disabled{% endif %}></td>
+          <td><select name="p_category[]" class="form-select form-select-sm" {% if loop.last %}disabled{% endif %}>
+            {% for k, v in categories %}<option value="{{ k }}" {{ p.staff_category == k ? 'selected' }}>{{ v }}</option>{% endfor %}</select></td>
+          <td><input name="p_rank[]" class="form-control form-control-sm" value="{{ p.military_rank }}" {% if loop.last %}disabled{% endif %}></td>
+          <td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row>حذف</button></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+  </div>
+
+  <div class="card mb-3 only-inventory"><div class="card-header d-flex justify-content-between align-items-center">بنود الحصر
+    <button type="button" class="btn btn-sm btn-outline-primary" data-add-row="items">+ بند</button></div>
+    <div class="table-responsive"><table class="table table-sm mb-0 align-middle" id="items">
+      <thead><tr><th>الصنف</th><th>الموديل</th><th>الرقم التسلسلي</th><th>رقم العهدة</th><th style="width:5rem">الكمية</th><th style="width:7rem">الحالة</th><th>ملاحظات</th><th></th></tr></thead>
+      <tbody>
+      {% for i in c.items|default([])|merge([{}]) %}
+        {% set t = loop.last %}
+        <tr {% if t %}data-template class="d-none"{% endif %}>
+          <td><input name="i_name[]" class="form-control form-control-sm" value="{{ i.item_name }}" {{ t ? 'disabled' }}></td>
+          <td><input name="i_model[]" class="form-control form-control-sm" value="{{ i.brand_model }}" {{ t ? 'disabled' }}></td>
+          <td><input name="i_serial[]" class="form-control form-control-sm" value="{{ i.serial_no }}" dir="ltr" {{ t ? 'disabled' }}></td>
+          <td><input name="i_asset[]" class="form-control form-control-sm" value="{{ i.asset_tag }}" {{ t ? 'disabled' }}></td>
+          <td><input name="i_qty[]" type="number" min="1" class="form-control form-control-sm" value="{{ i.quantity ?? 1 }}" {{ t ? 'disabled' }}></td>
+          <td><select name="i_condition[]" class="form-select form-select-sm" {{ t ? 'disabled' }}>
+            {% for k, v in conditions %}<option value="{{ k }}" {{ i.item_condition == k ? 'selected' }}>{{ v }}</option>{% endfor %}</select></td>
+          <td><input name="i_notes[]" class="form-control form-control-sm" value="{{ i.notes }}" {{ t ? 'disabled' }}></td>
+          <td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row>حذف</button></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+  </div>
+
+  <div class="sticky-actions d-flex gap-2">
+    <button class="btn btn-primary">{{ isNew ? 'حفظ المسودة' : 'حفظ' }}</button>
+    {% if not isNew %}<a href="{{ url('/reports/' ~ r.id ~ '/submit') }}" class="btn btn-success">مراجعة وإرسال ←</a>{% endif %}
+  </div>
+</form>
+
+{% if not isNew %}
+<div class="card my-3" id="photos"><div class="card-header">الصور</div><div class="card-body">
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    {% for ph in c.photos %}
+      <div class="text-center">
+        <a href="{{ url('/photos/' ~ ph.id) }}" target="_blank"><img src="{{ url('/photos/' ~ ph.id) }}" class="thumb" alt=""></a>
+        <form method="post" action="{{ url('/photos/' ~ ph.id ~ '/delete') }}" onsubmit="return confirm('حذف الصورة؟')">{{ csrf() }}<button class="btn btn-link btn-sm text-danger p-0">حذف</button></form>
+      </div>
+    {% else %}<span class="text-muted">لا توجد صور</span>{% endfor %}
+  </div>
+  <p class="small text-muted">احفظ تعديلاتك في النموذج أعلاه قبل رفع الصور.</p>
+  <form method="post" action="{{ url('/reports/' ~ r.id ~ '/photos') }}" enctype="multipart/form-data" class="row g-2">
+    {{ csrf() }}
+    <div class="col-md-6"><input type="file" name="photos[]" accept="image/*" multiple class="form-control" required></div>
+    <div class="col-md-4"><input name="caption" class="form-control" placeholder="وصف الصورة (اختياري)"></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100">رفع</button></div>
+  </form>
+</div></div>
+
+{% if r.status == 'draft' %}
+<form method="post" action="{{ url('/reports/' ~ r.id ~ '/delete') }}" onsubmit="return confirm('حذف المسودة نهائياً؟')">{{ csrf() }}
+  <button class="btn btn-sm btn-outline-danger">حذف المسودة</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

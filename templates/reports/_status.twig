@@ -1,0 +1,2 @@
+{% set colors = {'draft':'secondary','submitted':'info','section_approved':'primary','forwarded':'primary','returned_to_section':'warning','returned':'danger','approved':'success','cancelled':'dark'} %}
+<span class="badge bg-{{ colors[s] ?? 'secondary' }}">{{ s|status_label }}</span>

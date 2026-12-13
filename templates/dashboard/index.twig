@@ -1,0 +1,50 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url('/reports/new?type=maintenance') }}" class="btn btn-primary btn-lg">+ تقرير صيانة</a>
+  <a href="{{ url('/reports/new?type=inventory') }}" class="btn btn-outline-primary btn-lg">+ حصر</a>
+  <a href="{{ url('/reports/new?type=site_visit') }}" class="btn btn-outline-primary btn-lg">+ محضر شخوص</a>
+</div>
+
+<h2 class="h5">تقاريري</h2>
+<div class="row g-2 mb-4">
+  {% for key, label in {'draft':'مسودات','returned':'مُعادة للتعديل','submitted':'عند مدير الشعبة','forwarded':'عند مدير الإدارة','approved':'معتمدة'} %}
+  <div class="col-6 col-md">
+    <a class="card text-decoration-none h-100 {% if key == 'returned' and mine[key] ?? 0 %}border-danger{% endif %}" href="{{ url('/reports?status=' ~ key) }}">
+      <div class="card-body text-center"><div class="fs-3 fw-bold">{{ mine[key] ?? 0 }}</div><div class="small text-muted">{{ label }}</div></div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+{% if is_manager %}
+<h2 class="h5">الاعتماد</h2>
+<div class="row g-2 mb-4">
+  {% for key, label in {'section':'بانتظار اعتمادك (الشعبة)','pending':'معتمد ينتظر الإرسال للإدارة','department':'بانتظار اعتمادك (الإدارة)'} %}
+  <div class="col-md-4"><a class="card text-decoration-none" href="{{ url('/review') }}"><div class="card-body text-center">
+    <div class="fs-3 fw-bold">{{ inbox[key] }}</div><div class="small text-muted">{{ label }}</div></div></a></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if stats %}
+<h2 class="h5">الإحصاءات (المعتمد فقط)</h2>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header">حسب الجهة المستفيدة والشهر</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <tr><th>الشهر</th><th>النوع</th><th>الجهة</th><th>العدد</th><th>بلا عطل</th><th>متوسط الدقائق</th></tr>
+      {% for s in stats.by_department %}<tr><td>{{ s.month }}</td><td>{{ s.report_type|type_label }}</td><td>{{ s.beneficiary_department }}</td><td>{{ s.reports }}</td><td>{{ s.no_fault ?? 0 }}</td><td>{{ s.avg_minutes }}</td></tr>
+      {% else %}<tr><td colspan="6" class="text-muted">لا توجد بيانات بعد</td></tr>{% endfor %}
+    </table></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">حسب الشعبة والشهر</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <tr><th>الشهر</th><th>الشعبة</th><th>النوع</th><th>العدد</th></tr>
+      {% for s in stats.by_unit %}<tr><td>{{ s.month }}</td><td>{{ s.org_unit }}</td><td>{{ s.report_type|type_label }}</td><td>{{ s.reports }}</td></tr>
+      {% else %}<tr><td colspan="4" class="text-muted">لا توجد بيانات بعد</td></tr>{% endfor %}
+    </table></div></div>
+    {% if stats.other_faults %}<div class="card mt-3"><div class="card-header">أعطال "أخرى" المتكررة (مرشحة للإضافة للقائمة)</div>
+      <ul class="list-group list-group-flush">{% for o in stats.other_faults %}<li class="list-group-item d-flex justify-content-between">{{ o.fault_text }}<span class="badge bg-secondary">{{ o.times }}</span></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

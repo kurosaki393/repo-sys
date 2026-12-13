@@ -1,0 +1,19 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<h1 class="h4 mb-3">مراجعة وإرسال التقرير</h1>
+<div class="alert alert-info">راجع التقرير جيداً. بعد الإرسال لا يمكن تعديله إلا إذا أُعيد إليك.</div>
+{% include 'reports/_body.twig' %}
+<form method="post" action="{{ url('/reports/' ~ r.id ~ '/submit') }}" class="card card-body border-primary">
+  {{ csrf() }}
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="confirm" value="1" id="confirm" required>
+    <label class="form-check-label" for="confirm">
+      أقرّ أنا <b>{{ me.military_rank }} {{ me.full_name }}</b> بصحة ما ورد في هذا التقرير، وأن إرساله من حسابي يقوم مقام توقيعي.
+    </label>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-success">إرسال إلى مدير الشعبة</button>
+    <a href="{{ url('/reports/' ~ r.id ~ '/edit') }}" class="btn btn-outline-secondary">رجوع للتعديل</a>
+  </div>
+</form>
+{% endblock %}

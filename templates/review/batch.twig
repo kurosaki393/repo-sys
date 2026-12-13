@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0">دفعة #{{ b.id }} — {{ b.unit_name }}</h1>
+  {% if is_dept %}
+  <form method="post" action="{{ url('/review/batches/' ~ b.id ~ '/approve-all') }}" onsubmit="return confirm('اعتماد كل التقارير المتبقية في الدفعة؟')">{{ csrf() }}
+    <button class="btn btn-success">اعتماد الكل</button></form>
+  {% endif %}
+</div>
+<p class="text-muted">أُرسلت {{ b.sent_at|date('Y-m-d H:i') }} {{ b.sender ? 'بواسطة ' ~ b.sender : 'تلقائياً' }}{% if b.period_from %} · الفترة {{ b.period_from }} إلى {{ b.period_to }}{% endif %}</p>
+<div class="table-responsive"><table class="table table-hover bg-white align-middle">
+  <tr><th>الرقم</th><th>النوع</th><th>المرسل</th><th>الجهة</th><th>الزيارة</th><th>الحالة الآن</th></tr>
+  {% for r in reports %}
+    <tr onclick="location='{{ url('/reports/' ~ r.id) }}'" style="cursor:pointer">
+      <td>{{ r.report_no }}</td><td>{{ r.report_type|type_label }}</td><td>{{ r.creator }}</td><td>{{ r.beneficiary }}</td>
+      <td>{{ r.arrived_at|date('Y-m-d') }}</td><td>{% include 'reports/_status.twig' with {s: r.status} %}</td></tr>
+  {% endfor %}
+</table></div>
+<p class="small text-muted">افتح التقرير لاعتماده منفرداً أو إعادته لمدير الشعبة بملاحظة.</p>
+{% endblock %}

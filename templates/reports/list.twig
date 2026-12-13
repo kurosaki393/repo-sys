@@ -1,0 +1,27 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 m-0">تقاريري</h1>
+  <a href="{{ url('/reports/new') }}" class="btn btn-primary">+ تقرير جديد</a>
+</div>
+<div class="mb-3 d-flex flex-wrap gap-1">
+  <a class="btn btn-sm {{ status ? 'btn-outline-secondary' : 'btn-secondary' }}" href="{{ url('/reports') }}">الكل</a>
+  {% for k, v in statuses %}<a class="btn btn-sm {{ status == k ? 'btn-secondary' : 'btn-outline-secondary' }}" href="{{ url('/reports?status=' ~ k) }}">{{ v }}</a>{% endfor %}
+</div>
+<div class="table-responsive">
+<table class="table table-hover align-middle bg-white">
+  <thead><tr><th>الرقم</th><th>النوع</th><th>الجهة</th><th>تاريخ الزيارة</th><th>الحالة</th></tr></thead>
+  <tbody>
+  {% for r in reports %}
+    <tr onclick="location='{{ url('/reports/' ~ r.id) }}'" style="cursor:pointer">
+      <td>{{ r.report_no ?: 'مسودة #' ~ r.id }}</td><td>{{ r.report_type|type_label }}</td><td>{{ r.beneficiary_department }}</td>
+      <td>{{ r.arrived_at ? r.arrived_at|date('Y-m-d') : '—' }}</td>
+      <td>{% include 'reports/_status.twig' with {s: r.status} %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="text-center text-muted py-4">لا توجد تقارير</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

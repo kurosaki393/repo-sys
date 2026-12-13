@@ -1,0 +1,30 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<h1 class="h4 mb-3">{{ u.id ? 'تعديل مستخدم' : 'مستخدم جديد' }}</h1>
+<form method="post" action="{{ url('/admin/users') }}" class="card card-body">
+  {{ csrf() }}<input type="hidden" name="id" value="{{ u.id }}">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">الاسم الكامل *</label><input name="full_name" class="form-control" value="{{ u.full_name }}" required></div>
+    <div class="col-md-3"><label class="form-label">الرتبة (للعسكري)</label><input name="military_rank" class="form-control" value="{{ u.military_rank }}"></div>
+    <div class="col-md-3"><label class="form-label">الرقم الوظيفي/العسكري</label><input name="employee_no" class="form-control" value="{{ u.employee_no }}"></div>
+    <div class="col-md-4"><label class="form-label">المسمى الوظيفي</label><input name="job_title" class="form-control" value="{{ u.job_title }}"></div>
+    <div class="col-md-4"><label class="form-label">الجوال</label><input name="phone" class="form-control" value="{{ u.phone }}" dir="ltr"></div>
+    <div class="col-md-4"><label class="form-label">الشعبة التي يتبعها (يرسل تقاريره لمديرها)</label>
+      <select name="org_unit_id" class="form-select"><option value="">—</option>
+        {% for s in sections %}<option value="{{ s.id }}" {{ u.org_unit_id == s.id ? 'selected' }}>{{ s.department_name }} / {{ s.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">اسم المستخدم * (إنجليزي)</label><input name="username" class="form-control" value="{{ u.username }}" required dir="ltr"></div>
+    <div class="col-md-4"><label class="form-label">{{ u.id ? 'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)' : 'كلمة المرور الأولى *' }}</label>
+      <input name="password" type="text" class="form-control" dir="ltr" autocomplete="new-password"><div class="form-text">سيُطلب منه تغييرها عند الدخول.</div></div>
+    <div class="col-md-4 pt-4">
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" value="1" id="act" {{ u.is_active ? 'checked' }}><label class="form-check-label" for="act">فعّال</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="is_admin" value="1" id="adm" {{ u.is_admin ? 'checked' }}><label class="form-check-label" for="adm">مدير النظام (أدمن)</label></div>
+    </div>
+    <div class="col-12"><label class="form-label">مدير لـ (صلاحية الاعتماد)</label>
+      <div class="row">{% for unit in units %}
+        <div class="col-md-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="managed[]" value="{{ unit.id }}" id="m{{ unit.id }}" {{ unit.id in managed ? 'checked' }}>
+          <label class="form-check-label" for="m{{ unit.id }}">{{ unit.unit_type == 'department' ? 'مدير إدارة: ' : 'مدير شعبة: ' }}{{ unit.name }}</label></div></div>
+      {% endfor %}</div></div>
+  </div>
+  <div class="mt-3"><button class="btn btn-primary">حفظ</button> <a href="{{ url('/admin/users') }}" class="btn btn-outline-secondary">رجوع</a></div>
+</form>
+{% endblock %}

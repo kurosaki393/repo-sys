@@ -1,0 +1,77 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0">{{ r.report_type|type_label }} {{ r.report_no ?: '(مسودة #' ~ r.id ~ ')' }}</h1>
+  <div>{% include 'reports/_status.twig' with {s: r.status} %}</div>
+</div>
+
+{% if r.review_note and r.status in ['returned', 'returned_to_section', 'cancelled'] %}
+  <div class="alert alert-warning"><b>ملاحظة {{ r.reviewer }}:</b> {{ r.review_note }}</div>
+{% endif %}
+{% if verified is not null %}
+  <div class="alert {{ verified ? 'alert-success' : 'alert-danger' }}">
+    {{ verified ? '✓ سليم: محتوى التقرير مطابق لما اعتُمد.' : '✗ تحذير: بيانات التقرير تغيّرت بعد الاعتماد! راجع مدير النظام.' }}
+  </div>
+{% endif %}
+
+{% include 'reports/_body.twig' %}
+
+<div class="card mb-3"><div class="card-header">الإرسال والاعتماد (بديل التوقيعات)</div>
+  <ul class="list-group list-group-flush small">
+    <li class="list-group-item"><b>المرسل:</b> {{ r.creator_rank }} {{ r.creator_name }} — {{ r.unit_name }}
+      {% if r.submitted_at %} · أُرسل {{ r.submitted_at|date('Y-m-d H:i') }}{% endif %}</li>
+    {% for a in c.approvals %}
+      <li class="list-group-item"><b>{{ a.level == 'section' ? 'اعتماد الشعبة' : 'الاعتماد النهائي (الإدارة)' }}:</b> {{ a.full_name }} — {{ a.approved_at|date('Y-m-d H:i') }}
+        <span class="text-muted" dir="ltr">#{{ a.content_hash|slice(0, 8) }}</span></li>
+    {% endfor %}
+    {% if r.content_hash %}<li class="list-group-item text-muted">رمز التحقق الحالي: <span dir="ltr">#{{ r.content_hash|slice(0, 8) }}</span></li>{% endif %}
+  </ul>
+</div>
+
+{# ------- الإجراءات حسب الصلاحية ------- #}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if can.edit %}
+    <a href="{{ url('/reports/' ~ r.id ~ '/edit') }}" class="btn btn-primary">تعديل</a>
+    <a href="{{ url('/reports/' ~ r.id ~ '/submit') }}" class="btn btn-success">مراجعة وإرسال</a>
+  {% endif %}
+  {% if can.section_review %}
+    <form method="post" action="{{ url('/review/' ~ r.id ~ '/section-approve') }}">{{ csrf() }}<button class="btn btn-success">اعتماد (الشعبة)</button></form>
+  {% endif %}
+  {% if can.dept_review %}
+    <form method="post" action="{{ url('/review/' ~ r.id ~ '/approve') }}">{{ csrf() }}<button class="btn btn-success">اعتماد نهائي</button></form>
+  {% endif %}
+</div>
+
+{% if can.section_review or can.section_withdraw %}
+<form method="post" action="{{ url('/review/' ~ r.id ~ '/return') }}" class="card card-body mb-3">{{ csrf() }}
+  <label class="form-label">إعادة للموظف للتعديل (اكتب الملاحظة)</label>
+  <div class="input-group"><input name="note" class="form-control" required><button class="btn btn-warning">إعادة للموظف</button></div>
+</form>
+{% endif %}
+{% if can.dept_review %}
+<form method="post" action="{{ url('/review/' ~ r.id ~ '/return-to-section') }}" class="card card-body mb-3">{{ csrf() }}
+  <label class="form-label">إعادة لمدير الشعبة (اكتب الملاحظة)</label>
+  <div class="input-group"><input name="note" class="form-control" required><button class="btn btn-warning">إعادة للشعبة</button></div>
+</form>
+{% endif %}
+{% if can.section_review or can.section_withdraw or can.dept_review %}
+<details class="mb-3"><summary class="text-danger">إلغاء التقرير</summary>
+  <form method="post" action="{{ url('/review/' ~ r.id ~ '/cancel') }}" class="mt-2" onsubmit="return confirm('إلغاء التقرير نهائياً؟')">{{ csrf() }}
+    <div class="input-group"><input name="note" class="form-control" placeholder="سبب الإلغاء" required><button class="btn btn-outline-danger">إلغاء</button></div>
+  </form></details>
+{% endif %}
+{% if can.reopen %}
+<details class="mb-3"><summary class="text-danger">إعادة فتح التقرير المعتمد (مدير النظام)</summary>
+  <form method="post" action="{{ url('/admin/reports/' ~ r.id ~ '/reopen') }}" class="mt-2" onsubmit="return confirm('سيُلغى الاعتماد ويعود التقرير لمرسله. متابعة؟')">{{ csrf() }}
+    <div class="input-group"><input name="note" class="form-control" placeholder="سبب إعادة الفتح (إلزامي)" required><button class="btn btn-outline-danger">إعادة فتح</button></div>
+  </form></details>
+{% endif %}
+
+<div class="card"><div class="card-header">سجل التقرير</div>
+  <ul class="list-group list-group-flush small">
+  {% for l in c.log %}
+    <li class="list-group-item">{{ l.created_at|date('Y-m-d H:i') }} — {{ l.full_name ?: 'النظام (إرسال تلقائي)' }}: {{ l.from_status|status_label }} ← <b>{{ l.to_status|status_label }}</b>{% if l.note %} — {{ l.note }}{% endif %}</li>
+  {% else %}<li class="list-group-item text-muted">لا توجد إجراءات بعد</li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

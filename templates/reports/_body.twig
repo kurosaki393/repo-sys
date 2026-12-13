@@ -1,0 +1,44 @@
+{# محتوى التقرير للعرض: يُستخدم في صفحة العرض وفي صفحة تأكيد الإرسال #}
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 small">
+      <div class="col-md-4"><b>النوع:</b> {{ r.report_type|type_label }}</div>
+      <div class="col-md-4"><b>الجهة المستفيدة:</b> {{ r.beneficiary_department }}{% if r.beneficiary_section %} / {{ r.beneficiary_section }}{% endif %}</div>
+      <div class="col-md-4"><b>المدينة:</b> {{ r.city }}{% if r.location_details %} — {{ r.location_details }}{% endif %}</div>
+      <div class="col-md-4"><b>الوصول:</b> {{ r.arrived_at ? r.arrived_at|date('Y-m-d H:i') : '—' }}</div>
+      <div class="col-md-4"><b>الانتهاء:</b> {{ r.finished_at ? r.finished_at|date('Y-m-d H:i') : '—' }}</div>
+      <div class="col-md-4"><b>البلاغات:</b> {% for t in c.tickets %}<span class="badge bg-light text-dark border">{{ t.ticket_no }}</span> {% else %}—{% endfor %}</div>
+      {% if r.report_type == 'maintenance' %}
+      <div class="col-md-4"><b>نوع العطل:</b> {{ r.fault_type ?: r.fault_type_other ~ ' (أخرى)' }}</div>
+      <div class="col-md-4"><b>نتيجة الزيارة:</b> {{ r.visit_result ?: '—' }}</div>
+      {% endif %}
+      <div class="col-md-4"><b>مندوب الجهة:</b> {{ r.beneficiary_rep_rank }} {{ r.beneficiary_rep_name ?: '—' }}</div>
+    </div>
+    <hr>
+    <h6>{{ r.report_type == 'site_visit' ? 'نص المحضر' : (r.report_type == 'inventory' ? 'ملاحظات الحصر' : 'وصف المشكلة') }}</h6>
+    <p style="white-space: pre-line">{{ r.description }}</p>
+    {% if r.action_taken %}<h6>الإجراء المتخذ</h6><p style="white-space: pre-line">{{ r.action_taken }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-header">فريق الزيارة</div>
+  <table class="table table-sm mb-0"><tr><th>#</th><th>الاسم</th><th>الفئة</th><th>الرتبة</th></tr>
+  {% for p in c.participants %}<tr><td>{{ p.line_no ?? loop.index }}</td><td>{{ p.full_name }}</td><td>{{ categories[p.staff_category] }}</td><td>{{ p.military_rank ?: '—' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="text-muted">لم يُضف أحد</td></tr>{% endfor %}
+  </table>
+</div>
+
+{% if r.report_type == 'inventory' %}
+<div class="card mb-3"><div class="card-header">بنود الحصر</div><div class="table-responsive">
+  <table class="table table-sm mb-0"><tr><th>#</th><th>الصنف</th><th>الموديل</th><th>الرقم التسلسلي</th><th>رقم العهدة</th><th>الكمية</th><th>الحالة</th><th>ملاحظات</th></tr>
+  {% for i in c.items %}<tr><td>{{ i.line_no ?? loop.index }}</td><td>{{ i.item_name }}</td><td>{{ i.brand_model }}</td><td dir="ltr">{{ i.serial_no }}</td><td>{{ i.asset_tag }}</td><td>{{ i.quantity }}</td><td>{{ conditions[i.item_condition] }}</td><td>{{ i.notes }}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-muted">لا توجد بنود</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+
+{% if c.photos %}
+<div class="card mb-3"><div class="card-header">الصور ({{ c.photos|length }})</div><div class="card-body d-flex flex-wrap gap-2">
+  {% for ph in c.photos %}<a href="{{ url('/photos/' ~ ph.id) }}" target="_blank"><img src="{{ url('/photos/' ~ ph.id) }}" class="thumb" alt="{{ ph.caption }}" title="{{ ph.caption }}"></a>{% endfor %}
+</div></div>
+{% endif %}

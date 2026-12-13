@@ -1,0 +1,12 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<h1 class="h4 mb-3">استيراد البلاغات</h1>
+<form method="post" action="{{ url('/admin/tickets/import') }}" enctype="multipart/form-data" class="card card-body" style="max-width:36rem">
+  {{ csrf() }}
+  <p>ملف <b>CSV</b> (من Excel: حفظ باسم ← CSV UTF-8). الأعمدة بالترتيب:</p>
+  <ol><li>رقم البلاغ (إلزامي)</li><li>الموضوع (اختياري)</li><li>تاريخ فتح البلاغ YYYY-MM-DD (اختياري)</li></ol>
+  <p class="small text-muted">البلاغ الموجود مسبقاً يُتجاهل. ويمكن أيضاً كتابة رقم البلاغ مباشرة في التقرير فيُنشأ تلقائياً.</p>
+  <input type="file" name="file" accept=".csv,text/csv" class="form-control mb-3" required>
+  <button class="btn btn-primary">استيراد</button>
+</form>
+{% endblock %}
